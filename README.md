@@ -2,6 +2,8 @@
 
 **See the traffic jam your Postgres migration causes, before you run it.**
 
+**Try it: [lockjam.vercel.app](https://lockjam.vercel.app)**
+
 ![Reads and writes queue in front of a closed barrier while an index is built. Below, the safer version keeps traffic moving.](src/app/opengraph-image.png)
 
 A one-line database migration can take a website down. While Postgres changes a table it may lock it, and every
