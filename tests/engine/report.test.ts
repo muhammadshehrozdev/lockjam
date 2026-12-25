@@ -68,6 +68,17 @@ describe("the verdict", () => {
     );
   });
 
+  it("gets the grammar right for a single request", () => {
+    const foreignKey = EXAMPLES.find((example) => example.id === "foreign-key")!;
+    const { yours, safer } = report(foreignKey.sql, settingsFor(foreignKey));
+    expect(compare(yours.results.typical, safer!.results.typical)).toMatch(/^1 request waits instead of 50,000, and none time out/);
+  });
+
+  it("does not claim an improvement when there is none", () => {
+    const { yours, safer } = report("ALTER TABLE orders ADD a int", { slowestQuerySeconds: 0 });
+    expect(compare(yours.results.typical, safer!.results.typical)).toBe("About 5 requests wait, the same as before.");
+  });
+
   it("handles a table with no traffic", () => {
     const profiles = { orders: { rows: 1e9, readsPerSecond: 0, writesPerSecond: 0 } };
     expect(verdict("CREATE INDEX i ON orders (a)", { profiles }).tone).toBe("clear");

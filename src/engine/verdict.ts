@@ -61,13 +61,12 @@ export function judge(analysis: Analysis, results: Record<Pace, Simulation>): Ve
   else if (isGradual(result, affected[0])) headline = `${what} ${names} pile up for about ${time}`;
   else headline = both ? `Nothing can use ${names} for about ${time}` : `${what} ${names} stop for about ${time}`;
 
-  const waits = formatCount(result.delayed);
-  const failures = result.failed >= 1 ? `, and ${formatCount(result.failed)} of them time out` : "";
+  const failures = result.failed >= 1 ? `, and ${formatCount(result.failed)} of them ${timeOut(result.failed)}` : "";
   const spread = poolText(result);
   return {
     tone: longest < BRIEF_SECONDS ? "brief" : "jam",
     headline,
-    detail: `About ${waits} requests wait${failures}.${spread}${rangeText(results, longest)}${caveat}`,
+    detail: `${requestsWait(result.delayed)}${failures}.${spread}${rangeText(results, longest)}${caveat}`,
   };
 }
 
@@ -83,11 +82,21 @@ function poolText({ poolExhausted }: Simulation): string {
 /** The payoff of the safer version: "510 requests wait instead of 14,000, and none time out." */
 export function compare(yours: Simulation, safer: Simulation): string {
   if (yours.delayed < 1) return "";
-  const waits = safer.delayed < 1 ? "No requests wait" : `About ${formatCount(safer.delayed)} requests wait`;
+  const [before, after] = [formatCount(yours.delayed), formatCount(safer.delayed)];
   const failures =
-    yours.failed < 1 ? "" : `, and ${safer.failed < 1 ? "none" : formatCount(safer.failed)} time out instead of ${formatCount(yours.failed)}`;
-  return `${waits} instead of ${formatCount(yours.delayed)}${failures}.`;
+    yours.failed < 1
+      ? ""
+      : `, and ${safer.failed < 1 ? "none" : formatCount(safer.failed)} ${timeOut(safer.failed)} instead of ${formatCount(yours.failed)}`;
+  if (before === after && !failures) return `${requestsWait(safer.delayed)}, the same as before.`;
+  return `${requestsWait(safer.delayed)} instead of ${before}${failures}.`;
 }
+
+function requestsWait(count: number): string {
+  if (count < 1) return "No requests wait";
+  return Math.round(count) === 1 ? "1 request waits" : `About ${formatCount(count)} requests wait`;
+}
+
+const timeOut = (count: number) => (Math.round(count) === 1 ? "times out" : "time out");
 
 /** Regions caused by a lock on the stream's own table, not by the full pool. */
 function ownRegions(stream: Stream): Region[] {
