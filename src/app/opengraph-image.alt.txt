@@ -1,0 +1,1 @@
+LockJam: reads and writes queue up in front of a closed barrier while an index is built, next to a safer version that keeps traffic moving.

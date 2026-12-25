@@ -1,0 +1,27 @@
+/** Migrations with a complete safer version. `finish` is the clean-up it leaves to a person. */
+export const REWRITE_CASES: { sql: string; finish?: string; randomValues?: boolean }[] = [
+  { sql: "ALTER TABLE orders ADD COLUMN a int DEFAULT 5" },
+  { sql: "ALTER TABLE orders ADD COLUMN a uuid NOT NULL DEFAULT gen_random_uuid()", randomValues: true },
+  { sql: "ALTER TABLE orders ADD COLUMN a uuid DEFAULT gen_random_uuid() UNIQUE", randomValues: true },
+  { sql: "ALTER TABLE orders ADD COLUMN a int UNIQUE" },
+  { sql: "ALTER TABLE orders ADD COLUMN a int DEFAULT 7 CHECK (a > 0 OR a < -5)" },
+  { sql: "ALTER TABLE orders ADD COLUMN a bigint DEFAULT 1 REFERENCES customers (id) ON DELETE CASCADE" },
+  { sql: "ALTER TABLE orders ADD COLUMN a int DEFAULT 3, ALTER COLUMN note SET NOT NULL, DROP COLUMN email" },
+  { sql: "ALTER TABLE orders ALTER COLUMN note SET NOT NULL" },
+  { sql: "ALTER TABLE orders ADD CONSTRAINT positive CHECK (total > 0)" },
+  { sql: "ALTER TABLE orders ADD FOREIGN KEY (customer_id) REFERENCES customers (id)" },
+  { sql: "ALTER TABLE orders ADD CONSTRAINT one_note UNIQUE (total, email)" },
+  { sql: "ALTER TABLE events ADD PRIMARY KEY (id)" },
+  { sql: "ALTER TABLE orders ALTER COLUMN total TYPE bigint", finish: "ALTER TABLE orders DROP COLUMN total_old" },
+  {
+    sql: "ALTER TABLE orders ALTER COLUMN total TYPE numeric(12, 2) USING total::numeric / 100",
+    finish: "ALTER TABLE orders DROP COLUMN total_old",
+  },
+  { sql: "CREATE INDEX i ON orders (lower(email), total DESC) WHERE total > 5" },
+  { sql: "CREATE UNIQUE INDEX i ON orders (email)" },
+  { sql: "DROP INDEX idx_email" },
+  { sql: "REINDEX TABLE orders" },
+  { sql: "UPDATE orders SET note = 'x' WHERE total > 50 OR total < 10" },
+  { sql: "DELETE FROM orders WHERE total > 90" },
+  { sql: "BEGIN; ALTER TABLE orders ADD COLUMN a int; UPDATE orders SET a = total * 2; CREATE INDEX i ON orders (a); COMMIT" },
+];

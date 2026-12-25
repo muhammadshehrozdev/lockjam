@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  /* Roadworks: sign yellow, asphalt, white markings. Red only ever means "stopped". */
+  --sign: #ffc917;
+  --asphalt: #2b2d32;
+  --asphalt-edge: #1f2125;
+  --ground: light-dark(#ffffff, #17181b);
+  --panel: light-dark(#f2f2f0, #222429);
+  --line: light-dark(#d6d6d2, #3b3e45);
+  --ink: light-dark(#17181a, #f3f3f0);
+  --muted: light-dark(#585a5f, #abaeb4);
+  --stop: light-dark(#c0271d, #ff8375);
+  /* Reads and writes keep these colours everywhere. Checked for colour blindness on all three grounds. */
+  --read: #3987e5;
+  --write: #d95926;
+}
+
+@theme inline {
+  --color-sign: var(--sign);
+  --color-asphalt: var(--asphalt);
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-stop: var(--stop);
+  --color-read: var(--read);
+  --color-write: var(--write);
+  --font-sans: var(--font-overpass), "Overpass", system-ui, sans-serif;
+  --font-mono: var(--font-overpass-mono), "Overpass Mono", ui-monospace, monospace;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+:focus-visible {
+  outline: 3px solid var(--read);
+  outline-offset: 2px;
+}
+
+.gutter {
+  padding-inline: max(16px, calc((100vw - 1240px) / 2));
+}
+
+input[type="range"] {
+  appearance: none;
+  height: 28px;
+  width: 100%;
+  background: transparent;
+  cursor: pointer;
+  --track: var(--line);
+  --thumb: var(--ink);
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--thumb);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--thumb);
+}
+
+/* Waiting for a lock: hatched, so it never depends on colour alone. */
+.hatched {
+  background-image: repeating-linear-gradient(135deg, var(--stop) 0 3px, transparent 3px 7px);
+  box-shadow: inset 0 0 0 1px var(--stop);
+}
