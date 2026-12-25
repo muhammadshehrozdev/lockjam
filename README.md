@@ -60,7 +60,7 @@ Then open [http://localhost:3000](http://localhost:3000). No database, account o
 | `npm run build` | Builds the site for production |
 | `npm start` | Serves the production build |
 | `npm test` | Runs the engine tests |
-| `npm run test:browser` | Runs the browser tests. Run `npm run build` and `npx playwright install chromium` first |
+| `npm run test:browser` | Runs the browser tests in Chromium, Firefox and WebKit (Safari), on desktop and iPhone sizes. Run `npm run build` and `npx playwright install` first |
 | `npm run lint` | Checks the code style |
 | `npm run typecheck` | Checks the types |
 

@@ -3,6 +3,25 @@ import { expect, test, type Page } from "@playwright/test";
 const headline = (page: Page) => page.getByTestId("verdict");
 const editor = (page: Page) => page.getByRole("textbox", { name: "Migration SQL" });
 
+/** Lets every copy go through to the real clipboard, and remembers what was copied. */
+async function recordCopies(page: Page) {
+  await page.addInitScript(() => {
+    const { clipboard } = navigator;
+    const writeText = clipboard.writeText.bind(clipboard);
+    const write = clipboard.write.bind(clipboard);
+    const remember = (text: string) => void (document.documentElement.dataset.copied = text);
+    clipboard.writeText = async (text) => {
+      await writeText(text);
+      remember(text);
+    };
+    clipboard.write = async (items) => {
+      await write(items);
+      remember(await (await items[0].getType("text/plain")).text());
+    };
+  });
+  return () => page.evaluate(() => document.documentElement.dataset.copied ?? "");
+}
+
 async function type(page: Page, sql: string) {
   await editor(page).fill(sql);
 }
@@ -69,8 +88,10 @@ test("reports what Postgres refuses inside a transaction", async ({ page }) => {
   await expect(headline(page)).toHaveText("Postgres stops at line 1");
 });
 
-test("share links bring back the SQL and the settings, and nothing is sent to a server", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("share links bring back the SQL and the settings, and nothing is sent to a server", async ({ page, context, browserName }) => {
+  // Only headless Chromium asks for this; the others do not know these names.
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copied = await recordCopies(page);
   const requests: string[] = [];
   context.on("request", (request) => requests.push(`${request.method()} ${request.url()} ${request.postData() ?? ""}`));
   await page.goto("/");
@@ -80,7 +101,7 @@ test("share links bring back the SQL and the settings, and nothing is sent to a 
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
 
-  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const link = await copied();
   const expected = await headline(page).textContent();
   const other = await context.newPage();
   await other.goto(link);
@@ -142,4 +163,18 @@ test("fits a small phone without sideways scrolling", async ({ browser }) => {
     await page.waitForTimeout(100);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   }
+});
+
+test("line numbers stay beside their lines when long lines wrap", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
+  await page.goto("/");
+  await editor(page).scrollIntoViewIfNeeded();
+  const tops = (selector: string) =>
+    page.locator(selector).evaluateAll((items) => items.filter((item) => getComputedStyle(item).visibility !== "hidden").map((item) => Math.round(item.getBoundingClientRect().top)));
+  await expect(async () => {
+    const lines = await tops(".cm-line");
+    const numbers = await tops(".cm-lineNumbers .cm-gutterElement");
+    expect(numbers).toHaveLength(lines.length);
+    lines.forEach((top, index) => expect(Math.abs(numbers[index] - top)).toBeLessThanOrEqual(1));
+  }).toPass({ timeout: 5000 });
 });
